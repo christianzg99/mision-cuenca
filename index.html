@@ -36,7 +36,7 @@ h1,h2,h3,.cz{font-family:Cinzel,serif;letter-spacing:.04em}
 @keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
 
 /* ---------- guirnalda ---------- */
-.garland{position:relative;height:34px;margin:0 -10px;overflow:hidden}
+.garland{position:relative;z-index:1;height:34px;margin:0 -10px;overflow:hidden}
 .garland svg{position:absolute;inset:0;width:100%;height:100%}
 .bulb{position:absolute;top:10px;width:9px;height:13px;border-radius:50% 50% 45% 45%;animation:glow 1.6s infinite alternate}
 @keyframes glow{from{opacity:.35;filter:none}to{opacity:1;filter:drop-shadow(0 0 6px currentColor)}}
@@ -65,15 +65,25 @@ h1,h2,h3,.cz{font-family:Cinzel,serif;letter-spacing:.04em}
 .btn:active{transform:scale(.96)}
 #splash .btn{opacity:0;animation:up .9s 1s forwards}
 
+/* emojis flotantes */
+.emos{position:absolute;left:0;right:0;top:0;height:150px;pointer-events:none;overflow:hidden;z-index:0}
+.emos span{position:absolute;animation:bob ease-in-out infinite alternate;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+@keyframes bob{0%{transform:translate(0,0) rotate(-12deg)}100%{transform:translate(14px,-16px) rotate(12deg)}}
+#splash .emos{z-index:-1;height:42vh}
+.scd{display:flex;gap:8px;justify-content:center;margin-bottom:22px;opacity:0;animation:up .9s .2s forwards}
+.scd div{min-width:60px;padding:8px 4px;border-radius:14px;background:rgba(11,15,36,.55);border:1px solid rgba(242,198,109,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.scd b{display:block;font-family:Cinzel;font-size:24px;color:var(--gold2)}
+.scd span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#d8d4f0}
+.scd-lbl{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;opacity:0;animation:up .9s .1s forwards}
 /* ---------- app ---------- */
 #app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:calc(10px + var(--safe-t)) 16px calc(110px + var(--safe-b))}
-header.top{display:flex;align-items:center;gap:10px;padding:6px 2px}
+header.top{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:6px 2px}
 header.top .mini{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:20px;border:1.5px solid var(--gold);background:#161c44}
 header.top h2{font-size:18px;margin:0;color:var(--gold2)}
 header.top small{display:block;color:var(--mute);font-size:12.5px;font-family:Nunito}
 
 .hero{margin:12px 0 22px;padding:22px 18px;border-radius:24px;background:linear-gradient(160deg,rgba(242,198,109,.16),rgba(255,255,255,.04));
-  border:1px solid var(--line);text-align:center;position:relative;overflow:hidden}
+  border:1px solid var(--line);text-align:center;position:relative;overflow:hidden;z-index:1}
 .hero .lbl{font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:var(--gold)}
 .hero .ttl{font-family:Cinzel;font-size:20px;margin:6px 0 14px}
 .cd{display:flex;justify-content:center;gap:10px}
@@ -235,7 +245,8 @@ canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 <div id="sky"></div>
 
 <section id="splash">
-  <div class="bgimg"></div>
+  <div class="bgimg"></div><div class="emos" id="emo1"></div>
+  <div class="scd-lbl" id="scdl">La aventura empieza en</div><div class="scd" id="scd"></div>
   <div class="logo" id="logo1">🏰</div>
   <div class="date">6 · 7 diciembre</div>
   <h1 id="sTitle">Misión Cuenca</h1>
@@ -244,6 +255,7 @@ canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 </section>
 
 <main id="app" hidden>
+  <div class="emos" id="emo2"></div>
   <header class="top">
     <div class="mini" id="logo2">🏰</div>
     <div><h2>Misión Cuenca</h2><small id="hSub"></small></div>
@@ -293,6 +305,17 @@ g.innerHTML='<svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 6 
 const cols=['#ff5d73','#f2c66d','#6be3ff','#8dff8a','#ff9f6b'];
 for(let i=0;i<13;i++){const b=document.createElement('i');b.className='bulb';const x=i/12;b.style.left=`calc(${x*100}% - 4px)`;b.style.top=(8+Math.abs(Math.sin(x*Math.PI*4))*9)+'px';const c=cols[i%5];b.style.background=c;b.style.color=c;b.style.animationDelay=(i%4)*.4+'s';g.appendChild(b)}
 
+/* ---------- emojis graciosos ---------- */
+const EMO=['❤️','😘','💋','🙈','🐵','💩','🥰','😏','🙉','💕','😜','🍷','🤪','💘'];
+function emos(id,n){const c=document.getElementById(id);for(let i=0;i<n;i++){const e=document.createElement('span');e.textContent=EMO[i%EMO.length];
+  e.style.cssText=`left:${(i/n)*92+Math.random()*6}%;top:${8+Math.random()*70}%;font-size:${18+Math.random()*16}px;opacity:${.55+Math.random()*.4};animation-duration:${2.5+Math.random()*3}s;animation-delay:${-Math.random()*4}s`;c.appendChild(e)}}
+emos('emo1',14);emos('emo2',10);
+function splashCd(){const el=document.getElementById('scd');if(!el)return;const t=now();
+  if(t>=START){document.getElementById('scdl').textContent='¡La aventura ha empezado!';el.style.display='none';return}
+  let s=Math.floor((START-t)/1000);const d=Math.floor(s/86400);s%=86400;const hh=Math.floor(s/3600);s%=3600;const mm=Math.floor(s/60);s%=60;
+  el.style.display='flex';document.getElementById('scdl').textContent='La aventura empieza en';
+  el.innerHTML=`<div><b>${d}</b><span>días</span></div><div><b>${String(hh).padStart(2,'0')}</b><span>horas</span></div><div><b>${String(mm).padStart(2,'0')}</b><span>min</span></div><div><b>${String(s).padStart(2,'0')}</b><span>seg</span></div>`}
+splashCd();setInterval(splashCd,1000);
 /* ---------- splash ---------- */
 document.getElementById('sSub').textContent=D.subtitulo;
 document.getElementById('hSub').textContent=D.subtitulo;
@@ -324,7 +347,7 @@ function cardHTML(m,i,isNext){
   const sp=m.special?' special':'';
   if(!op) return `<div class="card locked${sp}${isNext?' next':''}" style="animation-delay:${i*40}ms"><div class="lk">${m.special?'✨':'🔒'}</div><p>${m.hint}</p><span class="time">${m.hora}</span></div>`;
   const isNew=!seen[m.id];
-  const bg=m.img?`<div class="ph" style="background-image:url(${m.img})"></div>`:`<div class="illu"><span>${m.illu}</span></div>`;
+  const bg=m.img?`<div class="ph" style="background-image:url(${m.img});${m.id==='prologo'?'background-position:center 30%':''}"></div>`:`<div class="illu"><span>${m.illu}</span></div>`;
   const ttl=m.special?'Misión secreta':m.title;
   return `<div class="card open${sp}${isNew?' unlocking':''}" data-id="${m.id}" style="animation-delay:${i*40}ms">${bg}
     ${done[m.id]?`<div class="done">${m.stamp}</div>`:(isNew?'<div class="new">NUEVA</div>':'')}
