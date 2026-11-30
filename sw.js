@@ -1,6 +1,6 @@
 // Misión Cuenca: funciona sin conexión.
-const V = 'mc-20261201a';
-const CORE = ['./', 'index.html', 'data.js?v=20261201a', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-512.png',
+const V = 'mc-20261201b';
+const CORE = ['./', 'index.html', 'data.js?v=20261201b', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-512.png',
   ...['caveat-latin-500-normal','caveat-latin-700-normal','karla-latin-400-normal','karla-latin-600-normal','karla-latin-700-normal','fraunces-latin-wght-normal','fraunces-latin-wght-italic'].map(f => `fonts/${f}.woff2`),
   ...['00','01','02','03','04','05','06','07','08','09','10','11','12','13','14'].map(n => `img/${n}.jpg`)];
 self.addEventListener('install', e => {

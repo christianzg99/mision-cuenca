@@ -167,7 +167,8 @@ header.top small{display:block;font-family:Caveat;font-size:19px;color:var(--ink
 .add .polaroid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
 .add .chg{display:block;margin:10px auto 0;font-size:14px;color:var(--ink2);text-decoration:underline}
 .diary{margin:24px 0;animation:up .6s .8s both}
-.diary textarea{width:100%;min-height:96px;border:0;resize:none;padding:4px 6px;font-family:Caveat;font-size:24px;line-height:32px;color:var(--blue);
+.diary label{display:block;font-family:Caveat;font-weight:700;font-size:21px;color:var(--terra);margin:8px 0 -4px}
+.diary textarea{width:100%;min-height:64px;border:0;resize:none;padding:4px 6px;font-family:Caveat;font-size:24px;line-height:32px;color:var(--blue);
   background:transparent repeating-linear-gradient(transparent 0 31px,rgba(42,37,34,.18) 31px 32px);outline:none}
 .done-wrap{display:flex;flex-direction:column;align-items:center;margin:26px 0 10px;animation:up .6s .9s both}
 .done-wrap svg{width:150px;height:150px;transform:rotate(-12deg)}
@@ -295,7 +296,7 @@ canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 <canvas id="fx"></canvas>
 <input type="file" accept="image/*" id="filein" hidden>
 
-<script src="data.js?v=20261201a"></script>
+<script src="data.js?v=20261201b"></script>
 <script>
 (()=>{
 /* ---------- iconos ---------- */
@@ -346,6 +347,8 @@ let done=LS.get('mc_done',{}), notes=LS.get('mc_notes',{});
 let seen=LS.get('mc_seen',null);
 if(!seen){seen={};M.filter(isOpen).forEach(m=>seen[m.id]=1);LS.set('mc_seen',seen)}
 const gotN=()=>C.filter(m=>done[m.id]).length;
+const note=id=>{const n=notes[id];return typeof n==='string'?{a:n,c:''}:(n||{a:'',c:''})};
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 let view='map';
 const pad2=n=>String(n).padStart(2,'0');
 const dayName=m=>m.day===1?'domingo':m.day===2?'lunes':'';
@@ -489,7 +492,7 @@ function missionHTML(m){
    <div class="note" id="note"><h4>${I('bulb')}Curiosidad</h4><p class="cover">Toca para leerla</p><p class="back">${m.curio}</p></div>
    <div class="idx"><h4>${I('target')}Reto</h4><p>${m.reto}</p></div>
    <div class="add" id="add"></div>
-   <div class="diary"><h4>${I('pen')}Para acordarnos</h4><textarea id="diary" placeholder="Una frase sobre este momento…">${(notes[m.id]||'').replace(/</g,'&lt;')}</textarea></div>
+   <div class="diary"><h4>${I('pen')}Para acordarnos</h4><label>Alicia</label><textarea id="na" rows="2" placeholder="Tu frase sobre este momento…">${esc(note(m.id).a)}</textarea><label>Christian</label><textarea id="nc" rows="2" placeholder="La suya…">${esc(note(m.id).c)}</textarea></div>
    <div class="done-wrap" id="dw"></div></div>`;
 }
 async function drawAdd(m){
@@ -507,7 +510,7 @@ function drawDone(m){
 }
 function bind(m){
   const n=document.getElementById('note');if(n)n.onclick=()=>n.classList.add('on');
-  const ta=document.getElementById('diary');if(ta)ta.oninput=()=>{notes[m.id]=ta.value;LS.set('mc_notes',notes)};
+  const na=document.getElementById('na'),nc=document.getElementById('nc');if(na){const sv=()=>{notes[m.id]={a:na.value,c:nc.value};LS.set('mc_notes',notes)};na.oninput=sv;nc.oninput=sv}
   if(!m.special&&!m.final){drawAdd(m);drawDone(m)}
   const g=document.getElementById('gateBtn');if(g)g.onclick=()=>openEnvelope(m);
   if(m.final)buildAlbum();
@@ -565,7 +568,7 @@ function finalHTML(){
 }
 async function albumItems(){
   const out=[];
-  for(const m of C){if(m.special)continue;const u=await fotoURL(m.id);if(u||notes[m.id])out.push({m,u:u||(m.illu?null:m.img),c:notes[m.id]||m.title,own:!!u})}
+  for(const m of C){if(m.special)continue;const u=await fotoURL(m.id),n=note(m.id);if(u||n.a||n.c)out.push({m,u:u||(m.illu?null:m.img),c:n.a||n.c||m.title,own:!!u})}
   return out;
 }
 async function buildAlbum(){
@@ -574,9 +577,10 @@ async function buildAlbum(){
     :`<p class="hand" style="grid-column:1/-1;text-align:center;font-size:22px;color:var(--ink2)">Aquí saldrán las fotos de los retos y vuestras frases.</p>`;
   setTimeout(()=>burst(70),500);
   const fb=document.getElementById('fbtns');
-  fb.innerHTML=(done[FIN.id]?`<div class="done-wrap">${stampSVG(FIN)}<div class="t">Sellado con un beso</div></div>`:`<button class="btn" id="kiss">${I('kiss')}Sellar con un beso</button>`)+`<button class="btn ghost" id="dl">${I('down')}Descargar el álbum</button>`;
+  fb.innerHTML=(done[FIN.id]?`<div class="done-wrap">${stampSVG(FIN)}<div class="t">Sellado con un beso</div></div>`:`<button class="btn" id="kiss">${I('kiss')}Sellar con un beso</button>`)+`<button class="btn ghost" id="dl">${I('down')}Descargar el álbum</button><button class="btn ghost" id="ig">${I('down')}Descargar la infografía del viaje</button>`;
   const k=document.getElementById('kiss');if(k)k.onclick=()=>{stamp(FIN);buildAlbum()};
   document.getElementById('dl').onclick=downloadAlbum;
+  document.getElementById('ig').onclick=downloadInfo;
 }
 function loadImg(src){return new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
 function wrap(ctx,text,x,y,maxW,lh){const w=text.split(' ');let line='';for(const word of w){const t=line?line+' '+word:word;if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,y);line=word;y+=lh}else line=t}ctx.fillText(line,x,y);return y}
@@ -606,11 +610,91 @@ async function downloadAlbum(){
   }
   x.textAlign='center';x.fillStyle='#2a2522';x.font='700 64px Caveat';x.fillText(FIN.text,W/2,H-240);
   x.font='700 24px Karla';x.fillStyle='#5d544c';x.fillText('CUENCA 2026',W/2,H-150);
+  shareCanvas(c,'mision-cuenca.png');
+}
+function shareCanvas(c,name){
   c.toBlob(async b=>{
-    const file=new File([b],'mision-cuenca.png',{type:'image/png'});
+    const file=new File([b],name,{type:'image/png'});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Misión Cuenca'});return}}catch(e){if(e&&e.name==='AbortError')return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mision-cuenca.png';document.body.appendChild(a);a.click();a.remove();
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();
   },'image/png');
+}
+
+
+/* ---------- infografía vertical ---------- */
+function lines(ctx,text,maxW){const out=[];for(const para of String(text).split('\n')){let line='';for(const w of para.split(' ')){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}if(line)out.push(line)}return out}
+function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function inkStamp(x,cx,cy,r,col,label,rot){x.save();x.translate(cx,cy);x.rotate(rot);x.globalAlpha=.85;x.strokeStyle=col;x.fillStyle=col;
+  x.lineWidth=r*.07;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.lineWidth=r*.025;x.beginPath();x.arc(0,0,r*.86,0,7);x.stroke();
+  x.font=`700 ${r*.2}px Karla`;x.textAlign='center';const t=label.toUpperCase();const step=Math.min(.24,3.6/t.length);let a=-Math.PI/2-step*(t.length-1)/2;
+  for(const ch of t){x.save();x.rotate(a+Math.PI/2);x.fillText(ch,0,-r*.62);x.restore();a+=step}
+  x.font=`700 ${r*.15}px Karla`;x.fillText('CUENCA 2026',0,r*.2);x.font=`700 ${r*.5}px Caveat`;x.fillText('✓',0,r*.02);x.restore()}
+async function downloadInfo(){
+  toast('Preparando la infografía…');
+  await document.fonts.ready;
+  const W=1080, PADX=90, LX=150, TX=200, TW=W-TX-PADX-170;
+  const meas=document.createElement('canvas').getContext('2d');
+  const rows=[];
+  for(const m of M){
+    if(m.final||!isOpen(m))continue;
+    const n=note(m.id), u=m.special?null:await fotoURL(m.id);
+    meas.font='700 40px Caveat';
+    const na=n.a?lines(meas,'Alicia: '+n.a,TW):[], nc=n.c?lines(meas,'Christian: '+n.c,TW):[];
+    meas.font='700 40px Fraunces';const tl=lines(meas,m.title,TW);
+    const sp=m.special?lines((meas.font='700 42px Caveat',meas),m.text,TW):[];
+    let h=40+tl.length*48+10+(na.length+nc.length+sp.length)*46+(u?250:0)+40;
+    rows.push({m,n,u,tl,na,nc,sp,h:Math.max(h,170)});
+  }
+  const fotos=rows.filter(r=>r.u).length, frases=rows.reduce((s,r)=>s+(r.n.a?1:0)+(r.n.c?1:0),0);
+  const head=1180, dayH=110, H=head+rows.reduce((s,r)=>s+r.h,0)+dayH*3+560;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#efe6d6';x.fillRect(0,0,W,H);
+  for(let i=0;i<H*4;i++){x.fillStyle=`rgba(90,70,45,${Math.random()*.06})`;x.fillRect(Math.random()*W,Math.random()*H,2,2)}
+  // cabecera
+  const cover=await loadImg('img/01.jpg');
+  if(cover){const r=Math.max(W/cover.width,560/cover.height);x.drawImage(cover,(cover.width-W/r)/2,(cover.height-560/r)/2,W/r,560/r,0,0,W,560);
+    const g=x.createLinearGradient(0,0,0,560);g.addColorStop(0,'rgba(20,16,14,.2)');g.addColorStop(1,'rgba(20,16,14,.75)');x.fillStyle=g;x.fillRect(0,0,W,560)}
+  x.fillStyle='#efe6d6';x.beginPath();x.moveTo(0,560);for(let i=0;i<=20;i++)x.lineTo(i*W/20,540+(i%2?14:-6));x.lineTo(W,600);x.lineTo(0,600);x.fill();
+  x.textAlign='center';x.fillStyle='#f8f2e6';x.font='700 30px Karla';x.fillText('6 Y 7 DE DICIEMBRE DE 2026',W/2,300);
+  x.font='italic 500 110px Fraunces';x.fillText('Misión Cuenca',W/2,410);x.font='700 54px Caveat';x.fillText('Alicia y Christian',W/2,480);
+  const us=await loadImg(D.pareja2);
+  if(us){x.save();x.translate(W/2,700);x.rotate(-.05);x.fillStyle='#fffdf8';x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=24;x.fillRect(-135,-140,270,310);x.shadowBlur=0;x.drawImage(us,-120,-125,240,240);
+    x.fillStyle='#2a2522';x.font='700 34px Caveat';x.fillText('Cuenca 2026',0,150);x.restore()}
+  // cifras
+  const stats=[[gotN()+'/'+N,'sellos'],[String(fotos),'fotos'],[String(frases),'frases'],['~480','km']];
+  stats.forEach(([v,l],i)=>{const bw=200,gx=(W-4*bw-3*24)/2+i*(bw+24),gy=900;x.fillStyle='#f8f2e6';rrect(x,gx,gy,bw,130,14);x.fill();
+    x.fillStyle='#2a2522';x.font='700 56px Fraunces';x.fillText(v,gx+bw/2,gy+70);x.fillStyle='#5d544c';x.font='700 24px Karla';x.fillText(l.toUpperCase(),gx+bw/2,gy+108)});
+  // ruta
+  const stops=['Madrid','Cuenca','Serranía','Segóbriga','Madrid'], ry=1110;
+  x.strokeStyle='rgba(42,37,34,.4)';x.setLineDash([14,12]);x.lineWidth=4;x.beginPath();x.moveTo(PADX+20,ry);x.lineTo(W-PADX-20,ry);x.stroke();x.setLineDash([]);
+  stops.forEach((st,i)=>{const sx=PADX+20+i*(W-2*PADX-40)/(stops.length-1);x.fillStyle=i===0||i===4?'#2a2522':'#b5532f';x.beginPath();x.arc(sx,ry,14,0,7);x.fill();
+    x.fillStyle='#2a2522';x.font='700 34px Caveat';x.fillText(st,sx,ry+56)});
+  // línea de tiempo
+  let y=head;x.textAlign='left';
+  const INKC=['#2e4a7a','#b5532f','#4f6b4a','#6b3f7a','#2a2522'];
+  let lastDay=-1;
+  x.strokeStyle='#b5532f';x.lineWidth=3;
+  for(const r of rows){
+    if(r.m.day!==lastDay){lastDay=r.m.day;y+=20;x.fillStyle='#2a2522';x.font='700 54px Caveat';x.fillText(['Antes de salir','Domingo 6','Lunes 7'][r.m.day],PADX,y+50);
+      x.strokeStyle='#b5532f';x.beginPath();x.moveTo(PADX,y+66);x.quadraticCurveTo(PADX+120,y+58,PADX+300,y+68);x.stroke();y+=dayH-20}
+    const top=y;
+    x.strokeStyle='rgba(42,37,34,.25)';x.lineWidth=3;x.beginPath();x.moveTo(LX,top);x.lineTo(LX,top+r.h);x.stroke();
+    x.fillStyle=r.m.special?'#9b2c24':'#efe6d6';x.strokeStyle='#2a2522';x.lineWidth=3;x.beginPath();x.arc(LX,top+44,16,0,7);x.fill();x.stroke();
+    x.fillStyle='#5d544c';x.font='700 26px Karla';x.textAlign='right';x.fillText(r.m.hora||'',LX-30,top+54);x.textAlign='left';
+    let ty=top+56;x.fillStyle='#2a2522';x.font='700 40px Fraunces';r.tl.forEach(l=>{x.fillText(l,TX,ty);ty+=48});ty+=6;
+    x.font='700 42px Caveat';x.fillStyle='#9b2c24';r.sp.forEach(l=>{x.fillText(l,TX,ty);ty+=46});
+    x.font='700 40px Caveat';x.fillStyle='#2e4a7a';r.na.forEach(l=>{x.fillText(l,TX,ty);ty+=46});x.fillStyle='#4f6b4a';r.nc.forEach(l=>{x.fillText(l,TX,ty);ty+=46});
+    if(r.u){const im=await loadImg(r.u);if(im){const s=220;x.save();x.translate(TX+s/2+10,ty+s/2+10);x.rotate(((M.indexOf(r.m)%3)-1)*.04);x.fillStyle='#fffdf8';x.shadowColor='rgba(40,25,10,.2)';x.shadowBlur=16;x.fillRect(-s/2-10,-s/2-10,s+20,s+34);x.shadowBlur=0;
+      const k=Math.max(s/im.width,s/im.height);x.drawImage(im,(im.width-s/k)/2,(im.height-s/k)/2,s/k,s/k,-s/2,-s/2,s,s);x.restore()}}
+    if(done[r.m.id])inkStamp(x,W-PADX-70,top+90,70,r.m.special?'#9b2c24':INKC[M.indexOf(r.m)%5],r.m.sello||r.m.title,(M.indexOf(r.m)%5-2)*.12);
+    y=top+r.h;
+  }
+  // cierre
+  x.textAlign='center';x.fillStyle='#2a2522';x.font='700 76px Caveat';
+  lines(x,FIN.text,W-2*PADX).forEach((l,i)=>x.fillText(l,W/2,y+170+i*84));
+  if(done[FIN.id])inkStamp(x,W/2,y+380,90,'#9b2c24','Un beso',-.15);
+  x.font='700 24px Karla';x.fillStyle='#5d544c';x.fillText('MISIÓN CUENCA, 2026',W/2,H-50);
+  shareCanvas(c,'mision-cuenca-infografia.png');
 }
 
 /* ---------- confeti de papel ---------- */
