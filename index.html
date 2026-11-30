@@ -276,7 +276,7 @@ canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 <div class="toast" id="toast"></div>
 <canvas id="fx"></canvas>
 
-<script src="data.js"></script>
+<script src="data.js?v=20261130b"></script>
 <script>
 (()=>{
 /* ---------- datos ---------- */
@@ -320,7 +320,7 @@ function splashCd(){const el=document.getElementById('scd');if(!el)return;const 
 splashCd();setInterval(splashCd,1000);
 /* ---------- splash ---------- */
 document.getElementById('sSub').textContent=D.subtitulo;
-document.getElementById('logoImg').src=D.pareja2;
+document.getElementById('logoImg').src=D.pareja2||D.pareja;
 document.getElementById('hSub').textContent=D.subtitulo;
 document.getElementById('go').onclick=()=>{
   document.getElementById('splash').classList.add('out');
