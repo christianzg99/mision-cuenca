@@ -268,7 +268,8 @@ canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 /* ---------- datos ---------- */
 const K=window.__K, P=window.__P;
 const D=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(window.__D),(c,i)=>c.charCodeAt(0)^K.charCodeAt(i%K.length))));
-const M=D.missions; M.forEach(m=>m.ts=Date.parse(m.t));
+const M=D.missions; M.forEach(m=>m.ts=Date.parse(m.t)); M.sort((a,b)=>a.ts-b.ts);
+const C=M.filter(m=>!m.final); const N=C.length; const gotN=()=>C.filter(m=>done[m.id]).length;
 const START=Date.parse(D.inicio), END=M[M.length-1].ts;
 const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
           set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -277,7 +278,7 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.
 let test=LS.get('mc_x',null); // {off:ms, all:bool}
 const now=()=>Date.now()+(test&&test.off?test.off:0);
 const isOpen=m=>(test&&test.all)||now()>=m.ts;
-const fmtH=m=>{const d=new Date(m.ts);return (m.day===1?'Dom 6':'Lun 7')+' · '+m.hora};
+const fmtH=m=>(m.day===1?'Dom 6':m.day===2?'Lun 7':'')+' · '+m.hora;
 
 /* ---------- estado ---------- */
 let done=LS.get('mc_done',{}), seen=LS.get('mc_seen',{});
@@ -311,12 +312,12 @@ function heroHTML(){
       <div class="cd" id="cd"></div><p class="p-txt" style="margin-top:14px">Las misiones se irán desbloqueando a su hora. Ni se te ocurra hacer trampas 😏</p></div>`;
   }
   const nx=M.find(m=>!isOpen(m));
-  const got=M.filter(m=>done[m.id]).length;
-  const pct=Math.round(got/M.length*100);
-  if(!nx){return `<div class="hero"><div class="lbl">Aventura completada</div><div class="ttl">${got} de ${M.length} sellos</div>
+  const got=gotN();
+  const pct=Math.round(got/N*100);
+  if(!nx){return `<div class="hero"><div class="lbl">Aventura completada</div><div class="ttl">${got} de ${N} sellos</div>
      <div class="prog"><i style="width:${pct}%"></i></div></div>`}
   return `<div class="hero"><div class="lbl">Próxima misión en</div><div class="ttl">${fmtH(nx)}</div><div class="cd" id="cd"></div>
-     <div class="prog"><i style="width:${pct}%"></i></div><div class="p-txt">${got} de ${M.length} sellos conseguidos</div></div>`;
+     <div class="prog"><i style="width:${pct}%"></i></div><div class="p-txt">${got} de ${N} sellos conseguidos</div></div>`;
 }
 function cardHTML(m,i,isNext){
   const op=isOpen(m);
@@ -330,13 +331,13 @@ function cardHTML(m,i,isNext){
     <span class="time">${m.hora}</span><div class="info"><div class="k">${m.kicker}</div><h3>${ttl}</h3></div></div>`;
 }
 function render(first){
-  document.getElementById('cnt').textContent=M.filter(m=>done[m.id]).length;
+  document.getElementById('cnt').textContent=gotN();
   document.querySelectorAll('.dock button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   if(view==='pass'){renderPass();return}
   const nx=M.find(m=>!isOpen(m));
   let h=heroHTML();
-  [1,2].forEach(d=>{
-    h+=`<div class="dayh">${d===1?'Día 1 · Domingo 6':'Día 2 · Lunes 7'}</div><div class="tl">`;
+  [0,1,2].forEach(d=>{
+    h+=`<div class="dayh">${d===0?'Antes de la aventura':d===1?'Día 1 · Domingo 6':'Día 2 · Lunes 7'}</div><div class="tl">`;
     M.forEach((m,i)=>{if(m.day===d)h+=cardHTML(m,i,m===nx)});
     h+='</div>';
   });
@@ -345,11 +346,13 @@ function render(first){
   tick();
 }
 function renderPass(){
-  const got=M.filter(m=>done[m.id]).length;
+  const got=gotN();
   let h=`<div class="passhead"><div style="font-size:40px">🛂</div><h2>Pasaporte de aventura</h2><p>${D.subtitulo}</p>
-    <p style="margin-top:10px;color:var(--gold2);font-weight:800">${got} / ${M.length} sellos</p></div><div id="pass"><div class="grid">`;
-  M.forEach((m,i)=>{h+=done[m.id]?`<div class="st got" style="animation-delay:${i*60}ms"><div><em>${m.stamp}</em>${m.special?'El atardecer':m.title}</div></div>`:`<div class="st no">?</div>`});
-  $v.innerHTML=h+'</div></div>';
+    <p style="margin-top:10px;color:var(--gold2);font-weight:800">${got} / ${N} sellos</p></div><div id="pass"><div class="grid">`;
+  C.forEach((m,i)=>{h+=done[m.id]?`<div class="st got" style="animation-delay:${i*60}ms"><div><em>${m.stamp}</em>${m.special?'El atardecer':m.title}</div></div>`:`<div class="st no">?</div>`});
+  const F=M.find(m=>m.final);
+  h+=`</div><div style="display:flex;justify-content:center;margin:26px 0 6px">${done[F.id]?`<div class="st got" style="width:170px;font-size:13px"><div><em style="font-size:46px">💋</em>Un beso de la aventura</div></div>`:`<div class="st no" style="width:170px;font-size:14px;line-height:1.3">💋<br>El sello final</div>`}</div>`;
+  $v.innerHTML=h+'</div>';
 }
 
 /* ---------- cuenta atrás + detección de desbloqueos ---------- */
@@ -405,10 +408,10 @@ function bindMission(m){
 function stamp(m){
   done[m.id]=1;LS.set('mc_done',done);
   const w=document.createElement('div');w.className='stampfx';
-  w.innerHTML=`<div class="s"><div><em>${m.stamp}</em>${m.special?'EL ATARDECER':m.title.toUpperCase()}<br><small>CUENCA · 2026</small></div></div>`;
+  w.innerHTML=`<div class="s"><div><em>${m.stamp}</em>${m.special?'EL ATARDECER':m.final?'UN BESO DE LA AVENTURA':m.title.toUpperCase()}<br><small>CUENCA · 2026</small></div></div>`;
   document.body.appendChild(w);setTimeout(()=>burst(90),350);setTimeout(()=>w.remove(),2300);
   try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
-  document.getElementById('cnt').textContent=M.filter(x=>done[x.id]).length;
+  document.getElementById('cnt').textContent=gotN();
 }
 
 /* ---------- misión especial ---------- */
@@ -437,12 +440,12 @@ function heartBurst(){burst(140,['❤️','💛','🧡','💖'])}
 
 /* ---------- final ---------- */
 function finalHTML(m){
-  const got=M.filter(x=>done[x.id]).length;
+  const got=gotN();
   return `<div class="mh"><div class="ph" style="background-image:url(${m.img})"></div><div class="t"><div class="k">${m.kicker}</div><h1>${m.title}</h1></div></div>
-   <div class="mb finalwrap"><div class="big">${got}<span style="font-size:28px;color:var(--mute)"> / ${M.length}</span></div><p style="color:var(--mute);margin-top:0">sellos en vuestro pasaporte</p>
+   <div class="mb finalwrap"><div class="big">${got}<span style="font-size:28px;color:var(--mute)"> / ${N}</span></div><p style="color:var(--mute);margin-top:0">sellos en vuestro pasaporte</p>
    <div class="heartframe" style="margin:24px auto"><img src="${D.pareja}" alt=""></div>
    <p class="lead" style="font-family:Cinzel;font-size:22px">${m.text}</p>
-   <div class="done-btn">${done[m.id]?`<div class="done-msg">🏆 Aventura completada</div>`:`<button class="btn" id="dbtn">Sellar la aventura 🏆</button>`}</div></div>`;
+   <div class="done-btn">${done[m.id]?`<div class="done-msg">💋 Aventura sellada con un beso</div>`:`<button class="btn" id="dbtn">Sellar con un beso 💋</button>`}</div></div>`;
 }
 
 /* ---------- confeti ---------- */
