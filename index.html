@@ -182,17 +182,17 @@ header.top small{display:block;font-family:Caveat;font-size:19px;color:var(--ink
 canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 
 /* pasaporte */
-.pcover{margin-top:14px;padding:26px 18px 22px;border-radius:10px;text-align:center;color:#f1e3c8;background:#5a1f22 var(--noise);box-shadow:0 10px 24px rgba(60,20,20,.3)}
+.pcover{position:relative;z-index:1;margin-top:14px;padding:26px 18px 22px;border-radius:10px;text-align:center;color:#f1e3c8;background:#5a1f22 var(--noise);box-shadow:0 10px 24px rgba(60,20,20,.3)}
 .pcover .crest{width:58px;height:58px;margin:0 auto 8px;border:1.5px solid rgba(241,227,200,.6);border-radius:50%;display:grid;place-items:center}
 .pcover h2{font-family:Fraunces;font-weight:500;letter-spacing:.12em;text-transform:uppercase;font-size:20px;margin:0}
 .pcover p{font-family:Caveat;font-size:21px;margin:4px 0 0}
-.ppage{margin-top:18px;padding:18px 12px;background:var(--paper2) var(--noise);border-radius:6px;box-shadow:0 6px 16px rgba(60,40,20,.12)}
+.ppage{position:relative;z-index:1;margin-top:18px;padding:18px 12px;background:var(--paper2) var(--noise);border-radius:6px;box-shadow:0 6px 16px rgba(60,40,20,.12)}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pgrid .s{aspect-ratio:1;display:grid;place-items:center}
+.pgrid .s{aspect-ratio:1;display:grid;place-items:center;min-width:0}
 .pgrid .s svg{width:100%;height:100%}
-.pgrid .e{border-radius:50%;border:1.5px dashed rgba(42,37,34,.2);margin:10px}
+.s.e::before{content:"";width:76%;height:76%;border-radius:50%;border:1.5px dashed rgba(42,37,34,.22)}
 .pfinal{display:flex;justify-content:center;margin-top:10px}
-.pfinal .s{width:160px;height:160px}
+.pfinal .s{width:160px;height:160px;display:grid;place-items:center}
 
 /* misión secreta */
 .gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 26px}
@@ -452,7 +452,7 @@ function render(){
 function renderPass(){
   let h=`<div class="pcover"><div class="crest">${I('compass')}</div><h2>Pasaporte</h2><p>Alicia y Christian, Cuenca 2026</p><p style="font-family:Karla;font-size:14px;margin-top:10px;opacity:.85">${gotN()} de ${N} sellos</p></div><div class="ppage"><div class="pgrid">`;
   C.forEach(m=>{h+=done[m.id]?`<div class="s" style="transform:rotate(${(M.indexOf(m)*29)%30-15}deg)">${stampSVG(m)}</div>`:`<div class="s e"></div>`});
-  h+=`</div><div class="pfinal">${done[FIN.id]?`<div class="s">${stampSVG(FIN)}</div>`:`<div class="s pgrid"><div class="s e" style="width:140px;height:140px"></div></div>`}</div></div>`;
+  h+=`</div><div class="pfinal">${done[FIN.id]?`<div class="s">${stampSVG(FIN)}</div>`:`<div class="s e"></div>`}</div></div>`;
   $v.innerHTML=h;
 }
 
