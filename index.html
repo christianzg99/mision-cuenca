@@ -234,7 +234,8 @@ canvas#fx{position:fixed;inset:0;z-index:70;pointer-events:none}
 .final-count b{font-family:Fraunces;font-size:56px}
 .final-count span{display:block;font-family:Caveat;font-size:22px;color:var(--ink2)}
 .final-msg{font-family:Caveat;font-size:34px;text-align:center;margin:22px 0}
-.btns{display:flex;flex-direction:column;gap:12px;align-items:center;margin:20px 0}
+.btns{display:flex;flex-direction:column;gap:12px;align-items:stretch;margin:20px 0}
+.btns .done-wrap{align-self:center}
 
 /* aviso */
 .toast{position:fixed;left:50%;top:calc(12px + var(--safe-t));z-index:80;transform:translate(-50%,-160%);padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--paper2);
@@ -495,13 +496,13 @@ function missionHTML(m){
    <div class="diary"><h4>${I('pen')}Para acordarnos</h4><label>Alicia</label><textarea id="na" rows="2" placeholder="Tu frase sobre este momento…">${esc(note(m.id).a)}</textarea><label>Christian</label><textarea id="nc" rows="2" placeholder="La suya…">${esc(note(m.id).c)}</textarea></div>
    <div class="done-wrap" id="dw"></div></div>`;
 }
-async function drawAdd(m){
-  const box=document.getElementById('add');if(!box)return;
+async function drawAdd(m,boxId='add',title='Foto del reto',cta='Añadir la foto',after){
+  const box=document.getElementById(boxId);if(!box)return;
   const u=await fotoURL(m.id);
-  box.innerHTML=u?`<div class="polaroid"><span class="tape b"></span><img src="${u}" alt=""></div><button class="chg" id="chg">Cambiar la foto</button>`
-    :`<h4 style="justify-content:center">${I('camera')}Foto del reto</h4><button class="slot" id="slot" style="width:100%">${I('camera')}Añadir la foto</button>`;
-  const pick=()=>{const f=document.getElementById('filein');f.value='';f.onchange=async()=>{if(!f.files[0])return;try{const b=await shrink(f.files[0]);await putFoto(m.id,b);if(urlCache[m.id]){URL.revokeObjectURL(urlCache[m.id]);delete urlCache[m.id]}drawAdd(m);toast('Foto guardada')}catch(e){toast('No se pudo guardar la foto')}};f.click()};
-  (document.getElementById('slot')||document.getElementById('chg')).onclick=pick;
+  box.innerHTML=u?`<div class="polaroid"><span class="tape b"></span><img src="${u}" alt=""></div><button class="chg">Cambiar la foto</button>`
+    :`<h4 style="justify-content:center">${I('camera')}${title}</h4><button class="slot" style="width:100%">${I('camera')}${cta}</button>`;
+  const pick=()=>{const f=document.getElementById('filein');f.value='';f.onchange=async()=>{if(!f.files[0])return;try{const b=await shrink(f.files[0]);await putFoto(m.id,b);if(urlCache[m.id]){URL.revokeObjectURL(urlCache[m.id]);delete urlCache[m.id]}await drawAdd(m,boxId,title,cta,after);after&&after();toast('Foto guardada')}catch(e){toast('No se pudo guardar la foto')}};f.click()};
+  box.querySelector('.slot,.chg').onclick=pick;
 }
 function drawDone(m){
   const dw=document.getElementById('dw');if(!dw)return;
@@ -563,6 +564,7 @@ function finalHTML(){
   return `<div class="mh"><img src="${FIN.img}" alt=""></div><div class="mb"><div class="k">${FIN.kicker}</div><h1>${FIN.title}</h1>
    <div class="final-count"><b>${gotN()}</b> <span>de ${N} sellos en el pasaporte</span></div>
    <div class="album" id="album"></div>
+   <div class="add" id="kissadd" style="width:80%"></div>
    <div class="final-msg">${FIN.text}</div>
    <div class="btns" id="fbtns"></div></div>`;
 }
@@ -576,8 +578,9 @@ async function buildAlbum(){
   a.innerHTML=items.length?items.map(x=>`<div class="polaroid">${x.u?`<img src="${x.u}" alt="">`:`<div style="aspect-ratio:1;position:relative"><div class="illu">${I(x.m.ico)}</div></div>`}<div class="c">${x.c.replace(/</g,'&lt;')}</div></div>`).join('')
     :`<p class="hand" style="grid-column:1/-1;text-align:center;font-size:22px;color:var(--ink2)">Aquí saldrán las fotos de los retos y vuestras frases.</p>`;
   setTimeout(()=>burst(70),500);
+  drawAdd(FIN,'kissadd','Un beso para cerrar el viaje','Añadir la foto del beso');
   const fb=document.getElementById('fbtns');
-  fb.innerHTML=(done[FIN.id]?`<div class="done-wrap">${stampSVG(FIN)}<div class="t">Sellado con un beso</div></div>`:`<button class="btn" id="kiss">${I('kiss')}Sellar con un beso</button>`)+`<button class="btn ghost" id="dl">${I('down')}Descargar el álbum</button><button class="btn ghost" id="ig">${I('down')}Descargar la infografía del viaje</button>`;
+  fb.innerHTML=(done[FIN.id]?`<div class="done-wrap">${stampSVG(FIN)}<div class="t">Sellado con un beso</div></div>`:`<button class="btn" id="kiss">${I('kiss')}Sellar con un beso</button>`)+`<button class="btn ghost" id="dl">${I('down')}Descargar el álbum</button><button class="btn ghost" id="ig">${I('down')}Descargar el recuerdo de este viaje</button>`;
   const k=document.getElementById('kiss');if(k)k.onclick=()=>{stamp(FIN);buildAlbum()};
   document.getElementById('dl').onclick=downloadAlbum;
   document.getElementById('ig').onclick=downloadInfo;
@@ -588,7 +591,8 @@ async function downloadAlbum(){
   toast('Preparando el álbum…');
   await document.fonts.ready;
   const items=await albumItems(), W=1080, col=2, pw=440, ph=530, gap=60;
-  const rows=Math.ceil(items.length/col), H=620+rows*(ph+gap)+420;
+  const kissU=await fotoURL(FIN.id), kissH=kissU?820:0;
+  const rows=Math.ceil(items.length/col), H=620+rows*(ph+gap)+420+kissH+(done[FIN.id]?240:0);
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#efe6d6';x.fillRect(0,0,W,H);
   for(let i=0;i<6000;i++){x.fillStyle=`rgba(90,70,45,${Math.random()*.06})`;x.fillRect(Math.random()*W,Math.random()*H,2,2)}
@@ -608,8 +612,13 @@ async function downloadAlbum(){
     x.fillStyle='#2a2522';x.font='700 34px Caveat';x.textAlign='left';wrap(x,it.c.slice(0,80),-pw/2+22,ph/2-62,pw-44,34);
     x.restore();
   }
-  x.textAlign='center';x.fillStyle='#2a2522';x.font='700 64px Caveat';x.fillText(FIN.text,W/2,H-240);
-  x.font='700 24px Karla';x.fillStyle='#5d544c';x.fillText('CUENCA 2026',W/2,H-150);
+  let fy=640+rows*(ph+gap)+20;
+  if(kissU){const im=await loadImg(kissU),s=600;x.save();x.translate(W/2,fy+s/2+30);x.rotate(-.03);x.fillStyle='#fffdf8';x.shadowColor='rgba(40,25,10,.25)';x.shadowBlur=30;x.shadowOffsetY=10;x.fillRect(-s/2-24,-s/2-24,s+48,s+120);x.shadowBlur=0;x.shadowOffsetY=0;
+    if(im){const k=Math.max(s/im.width,s/im.height);x.drawImage(im,(im.width-s/k)/2,(im.height-s/k)/2,s/k,s/k,-s/2,-s/2,s,s)}
+    x.fillStyle='#2a2522';x.font='700 46px Caveat';x.textAlign='center';x.fillText('El beso que cierra el viaje',0,s/2+66);x.restore();fy+=kissH}
+  x.textAlign='center';x.fillStyle='#2a2522';x.font='700 64px Caveat';x.fillText(FIN.text,W/2,fy+120);
+  if(done[FIN.id])inkStamp(x,W/2,fy+290,95,'#9b2c24','Un beso',-.15);
+  x.font='700 24px Karla';x.fillStyle='#5d544c';x.fillText('CUENCA 2026',W/2,H-60);
   shareCanvas(c,'mision-cuenca.png');
 }
 function shareCanvas(c,name){
@@ -646,7 +655,8 @@ async function downloadInfo(){
     rows.push({m,n,u,tl,na,nc,sp,h:Math.max(h,170)});
   }
   const fotos=rows.filter(r=>r.u).length, frases=rows.reduce((s,r)=>s+(r.n.a?1:0)+(r.n.c?1:0),0);
-  const head=1180, dayH=110, H=head+rows.reduce((s,r)=>s+r.h,0)+dayH*3+560;
+  const kissU=await fotoURL(FIN.id), kissH=kissU?800:0;
+  const head=1180, dayH=110, H=head+rows.reduce((s,r)=>s+r.h,0)+dayH*3+660+kissH;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#efe6d6';x.fillRect(0,0,W,H);
   for(let i=0;i<H*4;i++){x.fillStyle=`rgba(90,70,45,${Math.random()*.06})`;x.fillRect(Math.random()*W,Math.random()*H,2,2)}
@@ -690,7 +700,12 @@ async function downloadInfo(){
     y=top+r.h;
   }
   // cierre
-  x.textAlign='center';x.fillStyle='#2a2522';x.font='700 76px Caveat';
+  x.textAlign='center';
+  if(kissU){const im=await loadImg(kissU),s=560;y+=60;x.fillStyle='#2a2522';x.font='700 54px Caveat';x.fillText('Y para cerrar, como empezamos',W/2,y+20);
+    x.save();x.translate(W/2,y+90+s/2);x.rotate(.03);x.fillStyle='#fffdf8';x.shadowColor='rgba(40,25,10,.25)';x.shadowBlur=30;x.shadowOffsetY=10;x.fillRect(-s/2-22,-s/2-22,s+44,s+110);x.shadowBlur=0;x.shadowOffsetY=0;
+    if(im){const k=Math.max(s/im.width,s/im.height);x.drawImage(im,(im.width-s/k)/2,(im.height-s/k)/2,s/k,s/k,-s/2,-s/2,s,s)}
+    x.fillStyle='#2a2522';x.font='700 42px Caveat';x.fillText('El beso final',0,s/2+62);x.restore();y+=kissH-60}
+  x.fillStyle='#2a2522';x.font='700 76px Caveat';
   lines(x,FIN.text,W-2*PADX).forEach((l,i)=>x.fillText(l,W/2,y+170+i*84));
   if(done[FIN.id])inkStamp(x,W/2,y+380,90,'#9b2c24','Un beso',-.15);
   x.font='700 24px Karla';x.fillStyle='#5d544c';x.fillText('MISIÓN CUENCA, 2026',W/2,H-50);
